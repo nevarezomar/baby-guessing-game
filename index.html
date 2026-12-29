@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baby guessing game</title>
+<meta name="description" content="A baby pool where friends and family guess a baby's gender, birth date and time, weight, length and first initial. The host enters the real details and a leaderboard scores everyone.">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9f1f2;--card:#fff;--ink:#22304a;--soft:#5d6b82;--line:#c9d6dc;--blue:#5ea6d1;--pink:#e4809c;--ok:#2a7f62;--warn:#b45309;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#131a27;--card:#1d2637;--ink:#eef2f8;--soft:#a5b1c6;--line:#37435a;--ok:#4fb28f;--warn:#f59e0b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#131a27;--card:#1d2637;--ink:#eef2f8;--soft:#a5b1c6;--line:#37435a;--ok:#4fb28f;--warn:#f59e0b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 14px 48px}
+h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;margin:0 0 8px}
+h1{font-size:2.1rem;line-height:1.1}
+p{margin:0 0 12px;color:var(--soft)}
+.card{background:var(--card);border-radius:18px;margin:16px 0;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.stripes{height:26px;background:linear-gradient(var(--blue) 0 6px,transparent 6px 10px,var(--pink) 10px 16px,transparent 16px 20px,var(--blue) 20px)}
+.in{padding:18px}
+label,legend{display:block;font-weight:600;margin:14px 0 4px;padding:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:0;border-bottom:2px solid var(--line);padding:8px 2px}
+textarea{border:2px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.9rem}
+.row{display:flex;gap:12px}.row>*{flex:1;min-width:0}
+.pick{display:flex;gap:8px;flex-wrap:wrap}.pick label{flex:1;margin:0;font-weight:400}
+.pick input{position:absolute;opacity:0;width:1px}
+.pick span{display:block;text-align:center;padding:9px 6px;border:2px solid var(--line);border-radius:99px;cursor:pointer;transition:all .15s}
+.pick input:checked+span{border-color:var(--ink);background:var(--ink);color:var(--card)}
+.pick input:focus-visible+span{outline:3px solid var(--blue)}
+button{font:600 1rem Figtree,system-ui,sans-serif;background:var(--ink);color:var(--card);border:0;border-radius:99px;padding:13px;width:100%;margin-top:16px;cursor:pointer;transition:opacity .15s}
+button:hover{opacity:.9}
+button.secondary{background:transparent;color:var(--ink);border:2px solid var(--line);margin-top:10px;padding:10px;font-size:.92rem}
+button.small{width:auto;margin:6px 6px 0 0;padding:5px 12px;font-size:.85rem}
+.status{margin-top:10px;font-size:.95rem;color:var(--ok);font-weight:600}
+.status.warn{color:var(--warn)}
+li{border-top:1px solid var(--line);padding:12px 0;list-style:none;overflow-wrap:anywhere}
+li:first-child{border-top:0}
+ul{padding:0;margin:0}
+li small{display:block;color:var(--soft);margin-top:2px}
+.winner-badge{display:inline-block;background:var(--pink);color:#fff;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.banner{background:linear-gradient(135deg,var(--blue),var(--pink));color:#fff;padding:14px 16px;border-radius:12px;margin-bottom:14px}
+.banner strong{display:block;font-size:1.1rem;margin-bottom:2px}
+.banner small{color:rgba(255,255,255,.92)}
+summary{font-weight:600;cursor:pointer;user-select:none}
+.mode-tag{display:inline-block;font-size:.78rem;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--ink);margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Baby guessing game</h1>
+  <p>Make your predictions before the little one arrives. Closest guesses win.</p>
+  <span class="mode-tag" id="modeTag">Standalone Mode (saved on this device &amp; shareable via link)</span>
+
+  <form class="card" id="f">
+    <div class="stripes"></div>
+    <div class="in">
+      <label for="who">Your name</label>
+      <input id="who" required maxlength="40" placeholder="e.g. Aunt Sarah">
+      <div id="guessFields"></div>
+      <button type="submit">Save my guess</button>
+      <p id="msg" class="status" role="status"></p>
+      <div id="shareBox" hidden>
+        <p style="margin:10px 0 4px;font-size:.9rem;color:var(--ink)"><strong>Send your guess to the host:</strong></p>
+        <textarea id="copy" rows="4" readonly></textarea>
+        <button type="button" class="secondary" id="copyBtn">Copy guess link</button>
+      </div>
+    </div>
+  </form>
+
+  <section class="card">
+    <div class="in">
+      <h2>The guesses &amp; leaderboard</h2>
+      <div id="winnerBanner" class="banner" hidden></div>
+      <p id="count">Loading guesses…</p>
+      <ul id="list"></ul>
+      <div class="row" style="margin-top:12px">
+        <button type="button" class="secondary" id="shareAllBtn">Copy shareable board link</button>
+      </div>
+      <p id="shareMsg" class="status" role="status" style="margin-top:6px"></p>
+      <details style="margin-top:14px">
+        <summary>How points work</summary>
+        <p style="margin-top:8px;font-size:.92rem">Gender 10. First initial 15. Date 20, minus 2 per day off. Time 10, minus 1 per hour off. Weight 15, minus 1 per 2 oz off. Length 10, minus 3 per inch off. Hair 5. Hours of labor 10, minus 1 per hour off.</p>
+      </details>
+    </div>
+  </section>
+
+  <details class="card" id="host">
+    <summary class="in">Host controls: baby is here &amp; manage game</summary>
+    <div class="in" style="padding-top:0">
+      <form id="r">
+        <p style="font-size:.92rem">Enter the real birth details below to score everyone and crown the winner.</p>
+        <div id="resultFields"></div>
+        <button type="submit">Save results &amp; score</button>
+        <p id="rmsg" class="status" role="status"></p>
+      </form>
+      <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+      <p style="font-size:.9rem;margin-bottom:6px"><strong>Import a friend's guess link or backup code:</strong></p>
+      <textarea id="importBox" rows="2" placeholder="Paste a guess link or code sent by a guest…"></textarea>
+      <button type="button" class="secondary" id="importBtn">Import guess / board</button>
+      <button type="button" class="secondary" id="clearResultsBtn">Clear baby results</button>
+    </div>
+  </details>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const STORAGE_KEY = 'baby_guessing_game_v1';
+
+function fields(p, req) {
+  const q = req ? ' required' : '';
+  const pick = (k, t, o) => `<fieldset><legend>${t}</legend><div class="pick">${o.map(v => `<label><input type="radio" name="${p+k}" value="${v}"${q}><span>${v}</span></label>`).join('')}</div></fieldset>`;
+  const inp = (k, t, a) => `<div><label for="${p+k}">${t}</label><input id="${p+k}" name="${p+k}" ${a}${q}></div>`;
+  return pick('gender', 'Girl or boy?', ['Girl', 'Boy'])
+    + `<div class="row">${inp('date', 'Birth date', 'type="date"')}${inp('time', 'Time of day', 'type="time"')}</div>`
+    + `<div class="row">${inp('lb', 'Pounds', 'type="number" min="1" max="15" inputmode="numeric"')}${inp('oz', 'Ounces', 'type="number" min="0" max="15" inputmode="numeric"')}${inp('len', 'Inches', 'type="number" min="10" max="30" step="0.25" inputmode="decimal"')}</div>`
+    + inp('initial', 'First letter of first name', 'maxlength="1" pattern="[A-Za-z]"')
+    + pick('hair', 'How much hair?', ['Bald', 'Peach fuzz', 'Full head'])
+    + inp('hours', 'Hours of labor', 'type="number" min="0" max="100" inputmode="numeric"');
+}
+
+$('guessFields').innerHTML = fields('g_', true);
+$('resultFields').innerHTML = fields('r_', true);
+
+const KEYS = ['gender', 'date', 'time', 'lb', 'oz', 'len', 'initial', 'hair', 'hours'];
+const read = (form, p) => {
+  const d = new FormData(form), o = {};
+  KEYS.forEach(k => o[k] = String(d.get(p + k) || ''));
+  o.initial = o.initial.toUpperCase();
+  return o;
+};
+
+function score(g, r) {
+  const up = n => Math.max(0, n);
+  const mins = t => { const [h, m] = t.split(':'); return h * 60 + +m; };
+  let t = Math.abs(mins(g.time) - mins(r.time));
+  t = Math.min(t, 1440 - t);
+  return Math.round(
+    (g.gender === r.gender ? 10 : 0) +
+    (g.initial === r.initial ? 15 : 0) +
+    up(20 - 2 * Math.abs(new Date(g.date) - new Date(r.date)) / 864e5) +
+    up(10 - t / 60) +
+    up(15 - Math.abs((g.lb * 16 + +g.oz) - (r.lb * 16 + +r.oz)) / 2) +
+    up(10 - 3 * Math.abs(g.len - r.len)) +
+    (g.hair === r.hair ? 5 : 0) +
+    (g.hours && r.hours ? up(10 - Math.abs(g.hours - r.hours)) : 0)
+  );
+}
+
+const text = g => `${g.gender}, ${g.date} at ${g.time}, ${g.lb} lb ${g.oz} oz, ${g.len} in, initial ${g.initial}, ${g.hair}${g.hours ? `, ${g.hours} hrs labor` : ''}`;
+
+// Encoding helpers for shareable URL hash
+function encodeData(obj) {
+  const json = JSON.stringify(obj);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeData(str) {
+  try {
+    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch { return null; }
+}
+
+let state = { guesses: [], result: null };
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) state = JSON.parse(saved);
+  } catch {}
+  if (!Array.isArray(state.guesses)) state.guesses = [];
+
+  // Merge any data from URL hash
+  const hash = location.hash.slice(1);
+  if (hash) {
+    const params = new URLSearchParams(hash);
+    if (params.has('board')) {
+      const incoming = decodeData(params.get('board'));
+      if (incoming && Array.isArray(incoming.guesses)) {
+        mergeBoard(incoming);
+        saveState();
+      }
+    }
+    if (params.has('guess')) {
+      const g = decodeData(params.get('guess'));
+      if (g && g.name) {
+        addOrUpdateGuess(g);
+        saveState();
+        $('msg').textContent = `Imported guess from ${g.name}!`;
+      }
+    }
+  }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+function addOrUpdateGuess(g) {
+  const id = g.id || ('g-' + g.name.toLowerCase().replace(/[^a-z0-9]/g, '') + '-' + Date.now());
+  const existingIdx = state.guesses.findIndex(x => x.name.toLowerCase() === g.name.toLowerCase());
+  const entry = { ...g, id: existingIdx >= 0 ? state.guesses[existingIdx].id : id };
+  if (existingIdx >= 0) state.guesses[existingIdx] = entry;
+  else state.guesses.push(entry);
+}
+
+function mergeBoard(incoming) {
+  (incoming.guesses || []).forEach(g => addOrUpdateGuess(g));
+  if (incoming.result && !state.result) state.result = incoming.result;
+}
+
+function draw() {
+  const rows = state.guesses.map(x => ({ ...x, s: state.result ? score(x, state.result) : null }));
+  if (state.result) rows.sort((a, b) => b.s - a.s);
+
+  const banner = $('winnerBanner');
+  if (state.result && rows.length) {
+    const topScore = rows[0].s;
+    const winners = rows.filter(r => r.s === topScore).map(r => r.name);
+    banner.hidden = false;
+    banner.innerHTML = `<strong>Winner${winners.length > 1 ? 's' : ''}: ${winners.join(' & ')} (${topScore} pts)</strong><small>Baby arrived: ${text(state.result)}</small>`;
+  } else {
+    banner.hidden = true;
+  }
+
+  $('count').textContent = (state.result && !rows.length ? 'The baby is here! ' + text(state.result) + '. ' : '')
+    + (rows.length ? `${rows.length} ${rows.length > 1 ? 'guesses' : 'guess'}` : 'No guesses yet. Be the first.');
+
+  $('list').replaceChildren(...rows.map((x, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('strong');
+    const s = document.createElement('small');
+    const isWinner = state.result && i === 0 || (state.result && x.s === rows[0].s);
+    b.textContent = state.result ? `${i + 1}. ${x.name} — ${x.s} points` : x.name;
+    if (isWinner) {
+      const badge = document.createElement('span');
+      badge.className = 'winner-badge';
+      badge.textContent = 'Winner';
+      b.appendChild(badge);
+    }
+    s.textContent = text(x);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'secondary small';
+    del.textContent = 'Remove';
+    del.onclick = () => {
+      if (del.textContent === 'Remove') { del.textContent = 'Tap again to remove'; return; }
+      state.guesses = state.guesses.filter(g => g.id !== x.id);
+      saveState();
+      draw();
+    };
+    li.append(b, s, del);
+    return li;
+  }));
+}
+
+$('f').onsubmit = e => {
+  e.preventDefault();
+  const g = { name: $('who').value.trim(), ...read($('f'), 'g_') };
+  addOrUpdateGuess(g);
+  saveState();
+  draw();
+  $('msg').textContent = 'Guess saved! You can also share the link below with the host.';
+  const base = location.href.split('#')[0];
+  const link = `${base}#guess=${encodeData(g)}`;
+  $('shareBox').hidden = false;
+  $('copy').value = link;
+};
+
+$('copyBtn').onclick = () => {
+  navigator.clipboard?.writeText($('copy').value).then(() => {
+    $('copyBtn').textContent = 'Copied!';
+    setTimeout(() => $('copyBtn').textContent = 'Copy guess link', 2000);
+  }).catch(() => { $('copy').select(); });
+};
+
+$('shareAllBtn').onclick = () => {
+  const base = location.href.split('#')[0];
+  const link = `${base}#board=${encodeData(state)}`;
+  navigator.clipboard?.writeText(link).then(() => {
+    $('shareMsg').textContent = 'Shareable board link copied! Send it to friends & family.';
+    setTimeout(() => $('shareMsg').textContent = '', 3500);
+  }).catch(() => {
+    prompt('Copy this shareable board link:', link);
+  });
+};
+
+$('r').onsubmit = e => {
+  e.preventDefault();
+  state.result = read($('r'), 'r_');
+  saveState();
+  draw();
+  $('rmsg').textContent = 'Results saved! The leaderboard and winner are updated.';
+};
+
+$('clearResultsBtn').onclick = () => {
+  state.result = null;
+  saveState();
+  draw();
+  $('rmsg').textContent = 'Results cleared.';
+};
+
+$('importBtn').onclick = () => {
+  const raw = $('importBox').value.trim();
+  if (!raw) return;
+  const hashPart = raw.includes('#') ? raw.split('#')[1] : raw;
+  const params = new URLSearchParams(hashPart);
+  let imported = false;
+  if (params.has('guess')) {
+    const g = decodeData(params.get('guess'));
+    if (g && g.name) { addOrUpdateGuess(g); imported = true; }
+  } else if (params.has('board')) {
+    const b = decodeData(params.get('board'));
+    if (b && Array.isArray(b.guesses)) { mergeBoard(b); imported = true; }
+  }
+  if (imported) {
+    saveState();
+    draw();
+    $('importBox').value = '';
+    $('rmsg').textContent = 'Imported successfully!';
+  } else {
+    $('rmsg').textContent = 'Could not read that link. Make sure you pasted the full share link.';
+  }
+};
+
+loadState();
+draw();
+</script>
+</body>
+</html>
