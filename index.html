@@ -40,6 +40,20 @@ li{border-top:1px solid var(--line);padding:12px 0;list-style:none;overflow-wrap
 li:first-child{border-top:0}
 ul{padding:0;margin:0}
 li small{display:block;color:var(--soft);margin-top:2px}
+#list{display:grid;gap:12px}
+#list li{border:1px solid var(--line);border-radius:14px;padding:14px}
+.guess-heading{display:flex;align-items:center;gap:10px}
+.guess-avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--line);font-size:1.15rem;font-weight:600}
+.guess-person{flex:1;min-width:0}
+.guess-person strong{display:block;overflow-wrap:anywhere}
+.guess-rank{color:var(--soft);font-size:.82rem;font-weight:600}
+.guess-score{flex:none;padding:5px 9px;border-radius:99px;background:var(--ink);color:var(--card);font-size:.82rem;font-weight:600}
+.guess-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.guess-detail{min-width:0;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.guess-detail small{margin:0 0 2px;font-size:.72rem;line-height:1.2;text-transform:uppercase;letter-spacing:.04em}
+.guess-detail strong{display:block;overflow-wrap:anywhere;font-size:.92rem}
+.guess-detail.initial-detail strong{font-family:"Young Serif",Georgia,serif;font-size:1.45rem;line-height:1}
+.guess-remove{margin-top:10px}
 .winner-badge{display:inline-block;background:var(--pink);color:#fff;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
 .banner{background:linear-gradient(135deg,var(--blue),var(--pink));color:#fff;padding:14px 16px;border-radius:12px;margin-bottom:14px}
 .banner strong{display:block;font-size:1.1rem;margin-bottom:2px}
@@ -236,20 +250,63 @@ function draw() {
 
   $('list').replaceChildren(...rows.map((x, i) => {
     const li = document.createElement('li');
-    const b = document.createElement('strong');
-    const s = document.createElement('small');
     const isWinner = state.result && i === 0 || (state.result && x.s === rows[0].s);
-    b.textContent = state.result ? `${i + 1}. ${x.name} — ${x.s} points` : x.name;
+    li.className = 'guess-card';
+
+    const heading = document.createElement('div');
+    heading.className = 'guess-heading';
+    const avatar = document.createElement('span');
+    avatar.className = 'guess-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = x.name.trim().charAt(0).toUpperCase() || '?';
+    const person = document.createElement('div');
+    person.className = 'guess-person';
+    const name = document.createElement('strong');
+    name.textContent = x.name;
+    const rank = document.createElement('span');
+    rank.className = 'guess-rank';
+    rank.textContent = state.result ? `Rank ${i + 1}` : 'Prediction';
+    person.append(name, rank);
     if (isWinner) {
       const badge = document.createElement('span');
       badge.className = 'winner-badge';
       badge.textContent = 'Winner';
-      b.appendChild(badge);
+      name.appendChild(badge);
     }
-    s.textContent = text(x);
+
+    heading.append(avatar, person);
+    if (state.result) {
+      const scoreBadge = document.createElement('span');
+      scoreBadge.className = 'guess-score';
+      scoreBadge.textContent = `${x.s} pts`;
+      heading.appendChild(scoreBadge);
+    }
+
+    const details = document.createElement('div');
+    details.className = 'guess-details';
+    const addDetail = (label, value, extraClass = '') => {
+      const detail = document.createElement('div');
+      detail.className = `guess-detail ${extraClass}`.trim();
+      const caption = document.createElement('small');
+      caption.textContent = label;
+      const content = document.createElement('strong');
+      content.textContent = value || '—';
+      detail.append(caption, content);
+      details.appendChild(detail);
+    };
+    addDetail('Gender', x.gender);
+    addDetail('Birth date', x.date);
+    addDetail('Time', x.time);
+    addDetail('Weight', `${x.lb} lb ${x.oz} oz`);
+    addDetail('Length', `${x.len} in`);
+    addDetail('First initial', x.initial, 'initial-detail');
+    addDetail('Hair', x.hair);
+    if (x.hours) addDetail('Labor', `${x.hours} hrs`);
+
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'secondary small';
+    del.classList.add('guess-remove');
     del.textContent = 'Remove';
     del.onclick = () => {
       if (del.textContent === 'Remove') { del.textContent = 'Tap again to remove'; return; }
@@ -257,7 +314,7 @@ function draw() {
       saveState();
       draw();
     };
-    li.append(b, s, del);
+    li.append(heading, details, del);
     return li;
   }));
 }
